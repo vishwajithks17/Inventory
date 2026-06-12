@@ -1,0 +1,271 @@
+$primary-color: #4f46e5;
+$text-color: #374151;
+$gray-100: #f3f4f6;
+$gray-600: #4b5563;
+$gray-700: #374151;
+$breakpoint-mobile: 768px;
+$breakpoint-tablet: 1024px;
+
+.dashboardContainer {
+  width: 88vw;
+  min-height: 33vh; // 30-35% of screen height
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 0;
+
+  @media (max-width: $breakpoint-tablet) {
+    width: calc(100vw - 32px);
+    min-height: 30vh;
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    gap: 16px;
+  }
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  @media (max-width: $breakpoint-mobile) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+}
+
+.titleSection {
+  display: flex;
+  flex-direction: column;
+  gap: 0px;
+}
+
+.title {
+  font-size: 32px;
+  font-weight: 700;
+  color: $text-color;
+  margin: 0;
+  letter-spacing: -0.02em;
+  line-height: 1;
+
+  @media (max-width: $breakpoint-mobile) {
+    font-size: 24px;
+  }
+}
+
+.subtitle {
+  font-size: 16px;
+  font-weight: 400;
+  color: $gray-600;
+  margin: 0;
+
+  @media (max-width: $breakpoint-mobile) {
+    font-size: 14px;
+  }
+}
+
+.buttonGroup {
+  display: flex;
+  gap: 12px;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 100%;
+    flex-direction: column;
+  }
+}
+
+.primaryButton,
+.secondaryButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  white-space: nowrap;
+  min-width: 160px;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 100%;
+    padding: 10px 16px;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.primaryButton {
+  background-color: $primary-color;
+  color: white;
+
+  &:hover {
+    background-color: #4338ca;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.secondaryButton {
+  background-color: white;
+  color: $gray-700;
+  border: 1px solid #e5e7eb;
+
+  &:hover {
+    background-color: $gray-100;
+    border-color: #d1d5db;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  flex: 1;
+  min-height:170px;
+
+  @media (max-width: $breakpoint-tablet) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
+.statTile {
+  background: white;
+  border-radius: 12px;
+  padding: 18px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: all 0.2s ease;
+  border: 1px solid #f3f4f6;
+  min-height: 90px;
+
+  &:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    padding: 14px;
+    gap: 10px;
+    min-height: 80px;
+  }
+}
+
+.iconWrapper {
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+.statContent {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.statTitle {
+  font-size: 14px;
+  font-weight: 500;
+  color: $gray-600;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  @media (max-width: $breakpoint-mobile) {
+    font-size: 13px;
+  }
+}
+
+.statValue {
+  font-size: 26px;
+  font-weight: 700;
+  color: $text-color;
+  margin: 0;
+  letter-spacing: -0.02em;
+
+  @media (max-width: $breakpoint-mobile) {
+    font-size: 22px;
+  }
+}
+
+.sectionSelector {
+  display: flex;
+  background-color: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 18px;
+  padding: 3px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  width: fit-content;
+  margin-top: 20px;
+
+  @media (max-width: $breakpoint-mobile) {
+    width: 100%;
+    margin-top: 16px;
+  }
+}
+
+.sectionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 20px;
+  border: none;
+  background-color: transparent;
+  color: #6b7280;
+  border-radius: 15px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+
+  &:hover {
+    color: $text-color;
+  }
+
+  &.active {
+    background-color: white;
+    color: $text-color;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    flex: 1;
+    padding: 8px 16px;
+  }
+}

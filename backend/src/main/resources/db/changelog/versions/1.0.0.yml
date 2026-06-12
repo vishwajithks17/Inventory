@@ -1,0 +1,419 @@
+databaseChangeLog:
+  # Create sequences for all tables
+  - changeSet:
+      id: 1-create-sequences
+      author: system
+      changes:
+        - createSequence:
+            sequenceName: user_seq
+            startValue: 1
+            incrementBy: 50
+        - createSequence:
+            sequenceName: item_seq
+            startValue: 1
+            incrementBy: 50
+        - createSequence:
+            sequenceName: cart_seq
+            startValue: 1
+            incrementBy: 50
+        - createSequence:
+            sequenceName: cart_items_seq
+            startValue: 1
+            incrementBy: 50
+        - createSequence:
+            sequenceName: purchase_seq
+            startValue: 1
+            incrementBy: 50
+        - createSequence:
+            sequenceName: purchase_items_seq
+            startValue: 1
+            incrementBy: 50
+
+  # Create users table
+  - changeSet:
+      id: 2-create-users-table
+      author: system
+      changes:
+        - createTable:
+            tableName: users
+            columns:
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_user
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: address_line1
+                  type: VARCHAR(255)
+              - column:
+                  name: address_line2
+                  type: VARCHAR(255)
+              - column:
+                  name: city
+                  type: VARCHAR(100)
+              - column:
+                  name: state
+                  type: VARCHAR(100)
+              - column:
+                  name: zip_code
+                  type: INTEGER
+              - column:
+                  name: phone_no
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: role
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+  # Create item table
+  - changeSet:
+      id: 3-create-item-table
+      author: system
+      changes:
+        - createTable:
+            tableName: item
+            columns:
+              - column:
+                  name: item_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_item
+              - column:
+                  name: name
+                  type: VARCHAR(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: category
+                  type: VARCHAR(255)
+              - column:
+                  name: price
+                  type: DOUBLE PRECISION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+
+  # Create cart table
+  - changeSet:
+      id: 4-create-cart-table
+      author: system
+      changes:
+        - createTable:
+            tableName: cart
+            columns:
+              - column:
+                  name: cart_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_cart
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_date
+                  type: TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_active
+                  type: BOOLEAN
+                  constraints:
+                    nullable: false
+
+  # Create cart_items table
+  - changeSet:
+      id: 5-create-cart-items-table
+      author: system
+      changes:
+        - createTable:
+            tableName: cart_items
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_cart_items
+              - column:
+                  name: item_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: cart_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+
+  # Create purchase table
+  - changeSet:
+      id: 6-create-purchase-table
+      author: system
+      changes:
+        - createTable:
+            tableName: purchase
+            columns:
+              - column:
+                  name: purchase_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_purchase
+              - column:
+                  name: user_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_amount
+                  type: DOUBLE PRECISION
+                  constraints:
+                    nullable: false
+              - column:
+                  name: purchase_date
+                  type: TIMESTAMP
+              - column:
+                  name: status
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: shipping_address
+                  type: VARCHAR(500)
+              - column:
+                  name: payment_method
+                  type: VARCHAR(50)
+              - column:
+                  name: tracking_number
+                  type: VARCHAR(100)
+              - column:
+                  name: delivery_latitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: delivery_longitude
+                  type: DOUBLE PRECISION
+              - column:
+                  name: delivery_location_label
+                  type: VARCHAR(500)
+
+  # Create purchase_items table
+  - changeSet:
+      id: 7-create-purchase-items-table
+      author: system
+      changes:
+        - createTable:
+            tableName: purchase_items
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    primaryKey: true
+                    primaryKeyName: pk_purchase_items
+              - column:
+                  name: item_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: quantity
+                  type: INTEGER
+                  constraints:
+                    nullable: false
+              - column:
+                  name: purchase_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+
+  # Add foreign key constraints
+  - changeSet:
+      id: 8-add-foreign-keys
+      author: system
+      changes:
+        - addForeignKeyConstraint:
+            baseTableName: cart
+            baseColumnNames: user_id
+            constraintName: fk_cart_user
+            referencedTableName: users
+            referencedColumnNames: user_id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: cart_items
+            baseColumnNames: cart_id
+            constraintName: fk_cart_items_cart
+            referencedTableName: cart
+            referencedColumnNames: cart_id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: cart_items
+            baseColumnNames: item_id
+            constraintName: fk_cart_items_item
+            referencedTableName: item
+            referencedColumnNames: item_id
+            onDelete: RESTRICT
+        - addForeignKeyConstraint:
+            baseTableName: purchase
+            baseColumnNames: user_id
+            constraintName: fk_purchase_user
+            referencedTableName: users
+            referencedColumnNames: user_id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: purchase_items
+            baseColumnNames: purchase_id
+            constraintName: fk_purchase_items_purchase
+            referencedTableName: purchase
+            referencedColumnNames: purchase_id
+            onDelete: CASCADE
+        - addForeignKeyConstraint:
+            baseTableName: purchase_items
+            baseColumnNames: item_id
+            constraintName: fk_purchase_items_item
+            referencedTableName: item
+            referencedColumnNames: item_id
+            onDelete: RESTRICT
+
+  # Create indexes for better query performance
+  - changeSet:
+      id: 9-create-indexes
+      author: system
+      changes:
+        - createIndex:
+            tableName: cart
+            indexName: idx_cart_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: cart
+            indexName: idx_cart_is_active
+            columns:
+              - column:
+                  name: is_active
+        - createIndex:
+            tableName: purchase
+            indexName: idx_purchase_user_id
+            columns:
+              - column:
+                  name: user_id
+        - createIndex:
+            tableName: purchase
+            indexName: idx_purchase_status
+            columns:
+              - column:
+                  name: status
+        - createIndex:
+            tableName: cart_items
+            indexName: idx_cart_items_item_id
+            columns:
+              - column:
+                  name: item_id
+        - createIndex:
+            tableName: purchase_items
+            indexName: idx_purchase_items_item_id
+            columns:
+              - column:
+                  name: item_id
+
+  # Add email to users table
+  - changeSet:
+      id: 12-add-email-to-users
+      author: system
+      changes:
+        - addColumn:
+            tableName: users
+            columns:
+              - column:
+                  name: email
+                  type: VARCHAR(255)
+      rollback:
+        - dropColumn:
+            tableName: users
+            columnName: email
+
+  # Add image_upload_status to item table
+  - changeSet:
+      id: 11-add-image-upload-status-to-item
+      author: system
+      changes:
+        - addColumn:
+            tableName: item
+            columns:
+              - column:
+                  name: image_upload_status
+                  type: VARCHAR(20)
+      rollback:
+        - dropColumn:
+            tableName: item
+            columnName: image_upload_status
+
+  # Add order_id to purchase table
+  - changeSet:
+      id: 13-add-order-id-to-purchase
+      author: system
+      changes:
+        - addColumn:
+            tableName: purchase
+            columns:
+              - column:
+                  name: order_id
+                  type: VARCHAR(100)
+        - createIndex:
+            tableName: purchase
+            indexName: idx_purchase_order_id
+            unique: true
+            columns:
+              - column:
+                  name: order_id
+      rollback:
+        - dropIndex:
+            tableName: purchase
+            indexName: idx_purchase_order_id
+        - dropColumn:
+            tableName: purchase
+            columnName: order_id
+
+  # Add trigram indexes on item name and category for ILIKE search
+  - changeSet:
+      id: 10-add-item-search-indexes
+      author: system
+      changes:
+        - sql:
+            sql: |
+              CREATE EXTENSION IF NOT EXISTS pg_trgm;
+              CREATE INDEX IF NOT EXISTS idx_item_name_trgm ON item USING GIN (name gin_trgm_ops);
+              CREATE INDEX IF NOT EXISTS idx_item_category_trgm ON item USING GIN (category gin_trgm_ops);
+      rollback:
+        - sql:
+            sql: |
+              DROP INDEX IF EXISTS idx_item_name_trgm;
+              DROP INDEX IF EXISTS idx_item_category_trgm;

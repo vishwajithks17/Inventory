@@ -1,0 +1,43 @@
+# Minio - entire folder excluded (binary + live data, not version-controlled)
+Minio/
+
+# Claude Code
+CLAUDE.md
+.claude/
+
+# Secrets - never commit real config files
+backend/src/main/resources/application.properties
+frontend/.env
+
+# Java / Maven
+target/
+*.class
+*.jar
+*.war
+*.ear
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / pnpm
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Generated API client
+frontend/src/api/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.DS_Store

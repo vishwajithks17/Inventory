@@ -1,0 +1,343 @@
+$primary:   #4f46e5;
+$text:      #374151;
+$muted:     #6b7280;
+$border:    #e5e7eb;
+$bg-page:   #f3f4f6;
+$bg-card:   #ffffff;
+$bg-hover:  #f9fafb;
+$bg-detail: #f9fafb;
+
+.page {
+  background: $bg-page;
+  min-height: calc(100vh - 64px);
+  padding: 28px 24px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.header {
+  margin-bottom: 20px;
+}
+
+.backBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  color: $primary;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 10px;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: $muted;
+  margin-top: 2px;
+}
+
+// ── Desktop card wrapper ──────────────────────────────────
+
+.card {
+  background: $bg-card;
+  border-radius: 12px;
+  border: 1px solid $border;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid $border;
+}
+
+.cardTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.orderCount {
+  font-size: 12px;
+  color: $muted;
+}
+
+// ── Desktop row ───────────────────────────────────────────
+
+.orderRow {
+  border-bottom: 1px solid #f3f4f6;
+
+  &:last-child {
+    border-bottom: none;
+  }
+}
+
+.orderSummary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover, &.expanded {
+    background: $bg-hover;
+  }
+}
+
+.orderId {
+  font-size: 13px;
+  font-weight: 600;
+  color: $primary;
+  min-width: 130px;
+}
+
+.orderDate {
+  font-size: 13px;
+  color: $muted;
+  min-width: 90px;
+}
+
+.orderItemCount {
+  font-size: 13px;
+  color: $muted;
+  flex: 1;
+}
+
+.orderTotal {
+  font-size: 14px;
+  font-weight: 700;
+  color: $text;
+  min-width: 80px;
+  text-align: right;
+}
+
+.chevron {
+  font-size: 10px;
+  color: #9ca3af;
+  margin-left: 8px;
+  transition: transform 0.2s;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+// ── Status badges ─────────────────────────────────────────
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  min-width: 90px;
+  text-align: center;
+  background: #f3f4f6;
+  color: $muted;
+}
+
+.statusCompleted  { background: #d1fae5; color: #065f46; }
+.statusInProgress { background: #fef3c7; color: #92400e; }
+.statusCancelled  { background: #fee2e2; color: #991b1b; }
+.statusShipped    { background: #dbeafe; color: #1e40af; }
+.statusRefunded   { background: #e0e7ff; color: #4338ca; }
+
+// ── Expanded detail ───────────────────────────────────────
+
+.orderDetail {
+  background: $bg-detail;
+  border-top: 1px solid $border;
+  padding: 12px 20px 16px;
+}
+
+.detailLabel {
+  font-size: 11px;
+  font-weight: 600;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.itemList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.itemRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: $text;
+}
+
+.itemDot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: $primary;
+  flex-shrink: 0;
+}
+
+.itemName {
+  flex: 1;
+}
+
+.itemQty {
+  color: $muted;
+  font-size: 12px;
+}
+
+.detailMeta {
+  display: flex;
+  gap: 24px;
+  padding-top: 10px;
+  border-top: 1px solid $border;
+  flex-wrap: wrap;
+}
+
+.metaField {
+  font-size: 12px;
+}
+
+.metaKey {
+  color: #9ca3af;
+  margin-bottom: 2px;
+}
+
+.metaVal {
+  color: $text;
+  font-weight: 500;
+}
+
+.metaValHighlight {
+  color: $primary;
+  font-weight: 500;
+}
+
+// ── Mobile cards ──────────────────────────────────────────
+
+.mobileList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobileCard {
+  background: $bg-card;
+  border-radius: 10px;
+  border: 1px solid $border;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.mobileCardHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover, &.expanded {
+    background: $bg-hover;
+  }
+}
+
+.mobileLeft {
+  flex: 1;
+  min-width: 0;
+}
+
+.mobileOrderId {
+  font-size: 13px;
+  font-weight: 600;
+  color: $primary;
+}
+
+.mobileOrderDate {
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 1px;
+}
+
+.mobileOrderMeta {
+  font-size: 12px;
+  color: $muted;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mobileRight {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mobileTotal {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.mobileChevron {
+  font-size: 10px;
+  color: #9ca3af;
+  transition: transform 0.2s;
+
+  &.open {
+    transform: rotate(180deg);
+  }
+}
+
+.mobileDetail {
+  border-top: 1px solid $border;
+  background: $bg-detail;
+  padding: 12px 14px;
+}
+
+.mobileDetailGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid $border;
+}
+
+// ── Empty / loading states ────────────────────────────────
+
+.emptyState,
+.loadingState {
+  padding: 56px 20px;
+  text-align: center;
+  color: $muted;
+  font-size: 14px;
+}

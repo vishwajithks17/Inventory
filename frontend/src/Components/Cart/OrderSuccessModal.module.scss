@@ -1,0 +1,144 @@
+.container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 28px 28px;
+  text-align: center;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 280px;
+    height: 280px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(79, 70, 229, 0.06) 0%, transparent 65%);
+    pointer-events: none;
+  }
+}
+
+// ── Icon ─────────────────────────────────────────────────────
+
+.iconWrap {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 24px;
+}
+
+.svg {
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+
+.circleBg {
+  fill: none;
+  stroke: #ede9fe;
+  stroke-width: 4.5;
+}
+
+.circleProgress {
+  fill: none;
+  stroke: url(#successGrad);
+  stroke-width: 4.5;
+  stroke-linecap: round;
+  stroke-dasharray: 276.46;
+  stroke-dashoffset: 276.46;
+  transform-origin: 50% 50%;
+  transform: rotate(-90deg);
+  animation: drawCircle 0.65s cubic-bezier(0.25, 1, 0.5, 1) 0.1s forwards;
+}
+
+.checkmark {
+  fill: none;
+  stroke: url(#successGrad);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 65;
+  stroke-dashoffset: 65;
+  animation: drawCheck 0.35s ease-out 0.75s forwards;
+}
+
+@keyframes drawCircle {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes drawCheck {
+  to { stroke-dashoffset: 0; }
+}
+
+// ── Sparkle burst ────────────────────────────────────────────
+
+.sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  border-radius: 50%;
+
+  &:nth-child(odd)  { width: 7px; height: 7px; background: #4f46e5; margin: -3.5px 0 0 -3.5px; }
+  &:nth-child(even) { width: 5px; height: 5px; background: #10b981; margin: -2.5px 0 0 -2.5px; }
+
+  &:nth-child(1) { animation: s1 0.55s ease-out 0.7s both; }
+  &:nth-child(2) { animation: s2 0.55s ease-out 0.75s both; }
+  &:nth-child(3) { animation: s3 0.55s ease-out 0.7s both; }
+  &:nth-child(4) { animation: s4 0.55s ease-out 0.75s both; }
+  &:nth-child(5) { animation: s5 0.55s ease-out 0.7s both; }
+  &:nth-child(6) { animation: s6 0.55s ease-out 0.75s both; }
+  &:nth-child(7) { animation: s7 0.55s ease-out 0.7s both; }
+  &:nth-child(8) { animation: s8 0.55s ease-out 0.75s both; }
+}
+
+@keyframes s1 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(48px, -48px); } }
+@keyframes s2 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(60px, 0); } }
+@keyframes s3 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(48px, 48px); } }
+@keyframes s4 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(0, 60px); } }
+@keyframes s5 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(-48px, 48px); } }
+@keyframes s6 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(-60px, 0); } }
+@keyframes s7 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(-48px, -48px); } }
+@keyframes s8 { 0% { opacity: 1; transform: translate(0,0); }      100% { opacity: 0; transform: translate(0, -60px); } }
+
+// ── Typography ───────────────────────────────────────────────
+
+.title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #111827;
+  margin: 0 0 8px;
+  letter-spacing: -0.5px;
+  animation: riseIn 0.4s ease-out 0.6s both;
+}
+
+.subtitle {
+  font-size: 14px;
+  color: #6b7280;
+  line-height: 1.65;
+  margin: 0 0 32px;
+  max-width: 220px;
+  animation: riseIn 0.4s ease-out 0.72s both;
+}
+
+// ── Button ───────────────────────────────────────────────────
+
+.btnWrap {
+  width: 100%;
+  animation: riseIn 0.4s ease-out 0.84s both;
+}
+
+// ── Shared ───────────────────────────────────────────────────
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
