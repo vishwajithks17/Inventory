@@ -78,6 +78,13 @@ $success: #059669;
   color: $text;
 }
 
+.cartItemPriceEdit {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
 .cartItemQtyControl {
   display: flex;
   align-items: center;

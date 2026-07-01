@@ -101,3 +101,71 @@ $border-color: #e5e7eb;
     background-color: #fee2e2;
   }
 }
+
+$breakpoint-mobile: 768px;
+
+// Expanded items sub-table (desktop)
+.itemsTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+
+  th {
+    padding: 6px 12px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  td {
+    padding: 8px 12px;
+    color: #374151;
+    border-bottom: 1px solid #f3f4f6;
+
+    &:last-child {
+      font-weight: 600;
+    }
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  @media (max-width: $breakpoint-mobile) {
+    display: none;
+  }
+}
+
+// Expanded items stacked cards (mobile only)
+.itemCards {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+
+  @media (max-width: $breakpoint-mobile) {
+    display: flex;
+  }
+}
+
+.itemCard {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px 12px;
+
+  .itemCardName {
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 4px;
+  }
+
+  .itemCardMeta {
+    font-size: 12px;
+    color: #6b7280;
+  }
+}

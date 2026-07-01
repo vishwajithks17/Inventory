@@ -2,7 +2,9 @@ package com.example.template.api;
 
 import com.example.template.api.model.AddInventoryResponse;
 import com.example.template.api.model.Item;
+import com.example.template.api.model.OrderSummary;
 import com.example.template.service.InventoryService;
+import com.example.template.service.OrderService;
 import com.example.template.util.CSVUtil;
 import java.io.IOException;
 import java.util.List;
@@ -23,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class AdminApiImpl implements AdminApi {
 
     private final InventoryService inventoryService;
+    private final OrderService orderService;
 
     public ResponseEntity<String> bulkAddToInventory(@RequestBody MultipartFile file) {
         try {
@@ -39,6 +42,12 @@ public class AdminApiImpl implements AdminApi {
             return ResponseEntity.ok(inventoryService.getInventory(search, pageable));
         }
         return ResponseEntity.ok(inventoryService.getInventory(pageable));
+    }
+
+    @Override
+    public ResponseEntity<List<OrderSummary>> getOrders(Long page, Long size, String search) {
+        Pageable pageable = PageRequest.of(page.intValue(), size.intValue());
+        return ResponseEntity.ok(orderService.getAllOrders(pageable));
     }
 
     public ResponseEntity<AddInventoryResponse> addToInventory(@RequestBody Item item) {

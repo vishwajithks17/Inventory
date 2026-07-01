@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { SearchBar, FilterButton } from "./index";
 import type { FilterGroup } from "./FilterButton";
@@ -29,6 +29,7 @@ interface DataTableProps<T> {
   filterGroups?: FilterGroup[];
   onSearch?: (query: string) => void;
   externalPagination?: ExternalPagination;
+  renderExpanded?: (row: T) => ReactNode;
 }
 
 export function DataTable<T>({
@@ -43,6 +44,7 @@ export function DataTable<T>({
   filterGroups,
   onSearch,
   externalPagination,
+  renderExpanded,
 }: Readonly<DataTableProps<T>>) {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
@@ -52,6 +54,7 @@ export function DataTable<T>({
   const menuPosRef = useRef(menuPos);
   menuPosRef.current = menuPos;
   const [currentPage, setCurrentPage] = useState(1);
+  const [expandedRowKey, setExpandedRowKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!openMenuId) return;
@@ -72,6 +75,10 @@ export function DataTable<T>({
       setMenuPos(prev => prev && { ...prev, top: Math.max(4, correctedTop) });
     }
   }, [openMenuId]);
+
+  useEffect(() => {
+    setExpandedRowKey(null);
+  }, [currentPage, data, renderExpanded]);
 
   const handleFilterChange = (filters: Record<string, string[]>) => {
     setActiveFilters(filters);
@@ -166,6 +173,7 @@ export function DataTable<T>({
         <table className={styles.table}>
           <thead>
             <tr>
+              {renderExpanded && <th className={styles.chevronCell} />}
               {columns.map((column, index) => (
                 <th key={index}>{column.header}</th>
               ))}
@@ -175,40 +183,74 @@ export function DataTable<T>({
           <tbody>
             {currentData.map((row) => {
               const rowKey = getRowKey(row);
+              const isExpanded = expandedRowKey === rowKey;
+              const colSpan =
+                columns.length +
+                (renderExpanded ? 1 : 0) +
+                (renderMenu ? 1 : 0);
+
               return (
-                <tr key={rowKey}>
-                  {columns.map((column, index) => {
-                    const value = getCellValue(row, column);
-                    return (
-                      <td key={index}>
-                        {column.render ? column.render(value, row) : String(value ?? '')}
-                      </td>
-                    );
-                  })}
-                  {renderMenu && (
-                    <td>
-                      <div className={styles.menuWrapper}>
+                <React.Fragment key={rowKey}>
+                  <tr>
+                    {renderExpanded && (
+                      <td className={styles.chevronCell}>
                         <button
-                          className={styles.menuButton}
-                          aria-label="Row actions"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (openMenuId === rowKey) {
-                              setOpenMenuId(null);
-                              setMenuPos(null);
-                            } else {
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              setMenuPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right, buttonTop: rect.top });
-                              setOpenMenuId(rowKey);
-                            }
-                          }}
+                          className={`${styles.chevronButton} ${isExpanded ? styles.expanded : ""}`}
+                          aria-label={isExpanded ? "Collapse row" : "Expand row"}
+                          onClick={() =>
+                            setExpandedRowKey(isExpanded ? null : rowKey)
+                          }
                         >
-                          <MoreVerticalIcon />
+                          <ChevronRightIcon />
                         </button>
-                      </div>
-                    </td>
+                      </td>
+                    )}
+                    {columns.map((column, index) => {
+                      const value = getCellValue(row, column);
+                      return (
+                        <td key={index}>
+                          {column.render ? column.render(value, row) : String(value ?? "")}
+                        </td>
+                      );
+                    })}
+                    {renderMenu && (
+                      <td>
+                        <div className={styles.menuWrapper}>
+                          <button
+                            className={styles.menuButton}
+                            aria-label="Row actions"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (openMenuId === rowKey) {
+                                setOpenMenuId(null);
+                                setMenuPos(null);
+                              } else {
+                                const rect = e.currentTarget.getBoundingClientRect();
+                                setMenuPos({
+                                  top: rect.bottom + 4,
+                                  right: window.innerWidth - rect.right,
+                                  buttonTop: rect.top,
+                                });
+                                setOpenMenuId(rowKey);
+                              }
+                            }}
+                          >
+                            <MoreVerticalIcon />
+                          </button>
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                  {renderExpanded && isExpanded && (
+                    <tr className={styles.expandedRow}>
+                      <td colSpan={colSpan} className={styles.expandedCell}>
+                        <div className={styles.expandedContent}>
+                          {renderExpanded(row)}
+                        </div>
+                      </td>
+                    </tr>
                   )}
-                </tr>
+                </React.Fragment>
               );
             })}
           </tbody>

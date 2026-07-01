@@ -29,6 +29,12 @@ public class PurchaseItemsEntity {
     @Column(name = "quantity", nullable = false)
     private int quantity;
 
+    @Column(name = "item_name")
+    private String itemName;
+
+    @Column(name = "unit_price")
+    private double unitPrice;
+
     @ManyToOne
     @JoinColumn(name = "purchase_id")
     private PurchaseEntity purchase;

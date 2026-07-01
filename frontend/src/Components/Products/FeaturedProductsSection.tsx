@@ -4,7 +4,7 @@ import { SearchBar, FilterButton } from "../Common";
 import type { FilterGroup } from "../Common/FilterButton";
 import styles from "./FeaturedProductsSection.module.scss";
 import { customerApi } from "../../lib/api-client";
-import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
 import type { Item } from "../../api";
 
 const featuredFilterGroups: FilterGroup[] = [
@@ -34,11 +34,10 @@ const featuredFilterGroups: FilterGroup[] = [
 const PAGE_SIZE = 12;
 
 export function FeaturedProductsSection() {
-  const { user } = useAuth();
+  const { cartQtyMap } = useCart();
   const [searchQuery, setSearchQuery] = useState("");
   const [productsList, setProductsList] = useState<Item[]>([]);
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
-  const [cartQtyMap, setCartQtyMap] = useState<Record<number, number>>({});
   const [isLoading, setIsLoading] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef(0);
@@ -84,28 +83,6 @@ export function FeaturedProductsSection() {
     observer.observe(sentinel);
     return () => observer.disconnect();
   }, [fetchPage]);
-
-  const syncCartQtyMap = useCallback(() => {
-    if (!user?.id) return;
-    customerApi.getCart(parseInt(user.id, 10))
-      .then((res) => {
-        const map: Record<number, number> = {};
-        res.data.items?.forEach((item) => {
-          if (item.id != null) map[item.id] = item.quantity ?? 0;
-        });
-        setCartQtyMap(map);
-      })
-      .catch(() => {});
-  }, [user?.id]);
-
-  useEffect(() => {
-    syncCartQtyMap();
-  }, [syncCartQtyMap]);
-
-  useEffect(() => {
-    window.addEventListener("cartUpdated", syncCartQtyMap);
-    return () => window.removeEventListener("cartUpdated", syncCartQtyMap);
-  }, [syncCartQtyMap]);
 
   const displayedProducts = productsList.filter((product) => {
     return Object.entries(activeFilters).every(([key, values]) => {

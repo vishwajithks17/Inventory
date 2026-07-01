@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@PreAuthorize("hasAuthority('USER')")
+@PreAuthorize("hasAnyAuthority('USER', 'ADMIN')")
 public class CustomerApiImpl implements CustomerApi {
 
     private final InventoryService inventoryService;
@@ -72,7 +72,7 @@ public class CustomerApiImpl implements CustomerApi {
         return ResponseEntity.ok(purchaseService.trackPurchase(purchaseId));
     }
 
-    public ResponseEntity<List<OrderSummary>> getOrders(Long userId) {
+    public ResponseEntity<List<OrderSummary>> getCustomerOrders(Long userId) {
         return ResponseEntity.ok(orderService.getOrdersByUserId(userId));
     }
 }

@@ -153,6 +153,7 @@ $breakpoint-mobile: 768px;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   width: 40px;
   height: 40px;
   padding: 0;
@@ -172,6 +173,24 @@ $breakpoint-mobile: 768px;
     width: 36px;
     height: 36px;
   }
+}
+
+.cartBadge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  background-color: #b45309; //#1e293b
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  border-radius: 8px;
+  text-align: center;
+  pointer-events: none;
 }
 
 // User Dropdown (Desktop)

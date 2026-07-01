@@ -1,118 +1,14 @@
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { DataTable } from "../Common";
 import type { Column } from "../Common";
 import type { FilterGroup } from "../Common/FilterButton";
 import styles from "./RecentOrders.module.scss";
+import { adminApi } from "../../lib/api-client";
+import type { OrderSummary } from "../../api";
 
-interface Order {
-  id: string;
-  customer: string;
-  date: string;
-  item: string;
-  status: "Pending" | "Processing" | "Shipped" | "Delivered" | "Cancelled";
-  total: number;
-}
+type PaymentMethod = "UPI" | "Card" | "Net Banking" | "Wallet" | "COD";
 
-const mockOrders: Order[] = [
-  {
-    id: "#ORD-001",
-    customer: "John Doe",
-    date: "2026-03-04",
-    item: "Professional Hammer Set",
-    status: "Delivered",
-    total: 1299.99,
-  },
-  {
-    id: "#ORD-002",
-    customer: "Jane Smith",
-    date: "2026-03-03",
-    item: "Electric Drill Machine",
-    status: "Shipped",
-    total: 4599.99,
-  },
-  {
-    id: "#ORD-003",
-    customer: "Robert Johnson",
-    date: "2026-03-03",
-    item: "Heavy Duty Wrench Kit",
-    status: "Processing",
-    total: 2499.99,
-  },
-  {
-    id: "#ORD-004",
-    customer: "Emily Davis",
-    date: "2026-03-02",
-    item: "Screwdriver Set 20pcs",
-    status: "Pending",
-    total: 799.99,
-  },
-  {
-    id: "#ORD-005",
-    customer: "Michael Brown",
-    date: "2026-03-02",
-    item: "Tool Box Premium",
-    status: "Delivered",
-    total: 3299.99,
-  },
-  {
-    id: "#ORD-006",
-    customer: "Sarah Wilson",
-    date: "2026-03-01",
-    item: "Safety Goggles Pro",
-    status: "Cancelled",
-    total: 499.99,
-  },
-  {
-    id: "#ORD-007",
-    customer: "David Martinez",
-    date: "2026-03-01",
-    item: "Measuring Tape 5M",
-    status: "Delivered",
-    total: 299.99,
-  },
-  {
-    id: "#ORD-008",
-    customer: "Lisa Anderson",
-    date: "2026-02-29",
-    item: "Pliers Multi-Purpose",
-    status: "Shipped",
-    total: 599.99,
-  },
-  {
-    id: "#ORD-009",
-    customer: "Chris Taylor",
-    date: "2026-02-28",
-    item: "Safety Helmet",
-    status: "Delivered",
-    total: 1499.99,
-  },
-  {
-    id: "#ORD-010",
-    customer: "Amanda White",
-    date: "2026-02-28",
-    item: "Circular Saw Blade",
-    status: "Processing",
-    total: 899.99,
-  },
-  {
-    id: "#ORD-011",
-    customer: "James Harris",
-    date: "2026-02-27",
-    item: "Work Gloves",
-    status: "Pending",
-    total: 199.99,
-  },
-  {
-    id: "#ORD-012",
-    customer: "Patricia Clark",
-    date: "2026-02-27",
-    item: "Allen Key Set",
-    status: "Delivered",
-    total: 349.99,
-  },
-];
-
-function getStatusColor(status: Order["status"]) {
+function getStatusColor(status: OrderSummary["status"]) {
   switch (status) {
     case "Delivered":
       return styles.statusDelivered;
@@ -138,25 +34,64 @@ function formatDate(dateString: string) {
   });
 }
 
-const columns: Column<Order>[] = [
+function renderOrderItems(order: OrderSummary) {
+  return (
+    <>
+      <table className={styles.itemsTable}>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Subtotal</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.items.map((item, i) => (
+            <tr key={i}>
+              <td>{item.name}</td>
+              <td>{item.quantity}</td>
+              <td>₹{item.price.toFixed(2)}</td>
+              <td>₹{(item.price * item.quantity).toFixed(2)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className={styles.itemCards}>
+        {order.items.map((item, i) => (
+          <div key={i} className={styles.itemCard}>
+            <div className={styles.itemCardName}>{item.name}</div>
+            <div className={styles.itemCardMeta}>
+              Qty: {item.quantity} &nbsp;·&nbsp; ₹{item.price.toFixed(2)} × {item.quantity} = ₹{(item.price * item.quantity).toFixed(2)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const columns: Column<OrderSummary>[] = [
   {
     header: "Order ID",
-    accessor: "id",
+    accessor: "trackingNumber",
     render: (value) => <span className={styles.orderId}>{value}</span>,
   },
   {
     header: "Customer",
-    accessor: "customer",
+    accessor: "customerName",
     render: (value) => <span className={styles.customerName}>{value}</span>,
   },
   {
     header: "Date",
-    accessor: "date",
+    accessor: "purchaseDate",
     render: (value) => formatDate(value),
   },
   {
-    header: "Item",
-    accessor: "item",
+    header: "Payment",
+    accessor: "paymentMethod",
+    render: (value: PaymentMethod) => value,
   },
   {
     header: "Status",
@@ -169,7 +104,7 @@ const columns: Column<Order>[] = [
   },
   {
     header: "Total",
-    accessor: "total",
+    accessor: "totalAmount",
     render: (value) => (
       <span className={styles.total}>₹{value.toFixed(2)}</span>
     ),
@@ -177,22 +112,28 @@ const columns: Column<Order>[] = [
 ];
 
 export const RecentOrders = memo(function RecentOrders() {
-  const [orders, setOrders] = useState(mockOrders);
+  const [orders, setOrders] = useState<OrderSummary[]>([]);
 
-  const handleStatusChange = (orderId: string, newStatus: Order["status"]) => {
+  useEffect(() => {
+    adminApi.getOrders(1, 5, undefined)
+      .then((res) => setOrders(res.data))
+      .catch((err) => console.log(err));
+  },[])
+
+  const handleStatusChange = (trackingNumber: string, newStatus: OrderSummary["status"]) => {
     setOrders((prevOrders) =>
       prevOrders.map((order) =>
-        order.id === orderId ? { ...order, status: newStatus } : order
+        order.trackingNumber === trackingNumber ? { ...order, status: newStatus } : order
       )
     );
   };
 
-  const renderMenu = (order: Order, closeMenu: () => void) => (
+  const renderMenu = (order: OrderSummary, closeMenu: () => void) => (
     <>
       <div className={styles.menuHeader}>Update Status</div>
       <button
         onClick={() => {
-          handleStatusChange(order.id, "Pending");
+          handleStatusChange(order.trackingNumber, "Pending");
           closeMenu();
         }}
         className={styles.menuItem}
@@ -201,7 +142,7 @@ export const RecentOrders = memo(function RecentOrders() {
       </button>
       <button
         onClick={() => {
-          handleStatusChange(order.id, "Processing");
+          handleStatusChange(order.trackingNumber, "Processing");
           closeMenu();
         }}
         className={styles.menuItem}
@@ -210,7 +151,7 @@ export const RecentOrders = memo(function RecentOrders() {
       </button>
       <button
         onClick={() => {
-          handleStatusChange(order.id, "Shipped");
+          handleStatusChange(order.trackingNumber, "Shipped");
           closeMenu();
         }}
         className={styles.menuItem}
@@ -219,7 +160,7 @@ export const RecentOrders = memo(function RecentOrders() {
       </button>
       <button
         onClick={() => {
-          handleStatusChange(order.id, "Delivered");
+          handleStatusChange(order.trackingNumber, "Delivered");
           closeMenu();
         }}
         className={styles.menuItem}
@@ -228,7 +169,7 @@ export const RecentOrders = memo(function RecentOrders() {
       </button>
       <button
         onClick={() => {
-          handleStatusChange(order.id, "Cancelled");
+          handleStatusChange(order.trackingNumber, "Cancelled");
           closeMenu();
         }}
         className={`${styles.menuItem} ${styles.cancelButton}`}
@@ -274,9 +215,10 @@ export const RecentOrders = memo(function RecentOrders() {
       columns={columns}
       data={orders}
       renderMenu={renderMenu}
+      renderExpanded={renderOrderItems}
       searchPlaceholder="Search orders..."
       itemsPerPage={5}
-      getRowKey={(order) => order.id}
+      getRowKey={(order) => order.trackingNumber}
       filterGroups={filterGroups}
     />
   );

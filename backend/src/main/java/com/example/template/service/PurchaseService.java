@@ -1,17 +1,20 @@
 package com.example.template.service;
 
 import com.example.template.api.model.CheckoutRequest;
+import com.example.template.api.model.Item;
 import com.example.template.entities.CartEntity;
 import com.example.template.entities.PurchaseEntity;
 import com.example.template.entities.PurchaseItemsEntity;
 import com.example.template.entities.UserEntity;
 import com.example.template.repository.PurchaseRepository;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -22,6 +25,7 @@ public class PurchaseService {
     private final PurchaseRepository purchaseRepository;
     private final CartService cartService;
     private final UserService userService;
+    private final InventoryService inventoryService;
 
     public void createPurchase(CheckoutRequest checkoutRequest, String orderId) {
         CartEntity cartEntity = cartService.getActiveCartEntityByUserId(checkoutRequest.getUserId());
@@ -41,11 +45,27 @@ public class PurchaseService {
             .deliveryLongitude(checkoutRequest.getDeliveryLongitude())
             .deliveryLocationLabel(checkoutRequest.getDeliveryLocationLabel())
             .build();
+        List<Long> itemIds = cartEntity.getItems().stream()
+            .map(cartItem -> cartItem.getItemId())
+            .collect(Collectors.toList());
+        Map<Long, Item> itemMap = inventoryService.getItemsByIds(itemIds).stream()
+            .collect(Collectors.toMap(Item::getId, i -> i));
+        Map<String, Double> priceOverrides = checkoutRequest.getItemPriceOverrides() != null
+            ? checkoutRequest.getItemPriceOverrides()
+            : Collections.emptyMap();
+
         List<PurchaseItemsEntity> purchaseItemsEntityList = new ArrayList<>();
-        cartEntity.getItems().forEach(item -> {
+        cartEntity.getItems().forEach(cartItem -> {
+            Item inventoryItem = itemMap.get(cartItem.getItemId());
+            String itemName = inventoryItem != null ? inventoryItem.getName() : "Unknown";
+            double unitPrice = priceOverrides.containsKey(String.valueOf(cartItem.getItemId()))
+                ? priceOverrides.get(String.valueOf(cartItem.getItemId()))
+                : (inventoryItem != null ? inventoryItem.getPrice() : 0.0);
             PurchaseItemsEntity purchaseItemsEntity = PurchaseItemsEntity.builder()
-                .itemId(item.getItemId())
-                .quantity(item.getQuantity())
+                .itemId(cartItem.getItemId())
+                .quantity(cartItem.getQuantity())
+                .itemName(itemName)
+                .unitPrice(unitPrice)
                 .purchase(purchaseEntity)
                 .build();
             purchaseItemsEntityList.add(purchaseItemsEntity);

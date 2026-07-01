@@ -1,0 +1,14 @@
+databaseChangeLog:
+  - changeSet:
+      id: v1-add-snapshot-fields-to-purchase-items
+      author: system
+      changes:
+        - addColumn:
+            tableName: purchase_items
+            columns:
+              - column:
+                  name: item_name
+                  type: varchar(255)
+              - column:
+                  name: unit_price
+                  type: double

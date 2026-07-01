@@ -203,6 +203,12 @@ components:
           type: string
           format: email
           description: Customer email address — saved to user profile on checkout
+        itemPriceOverrides:
+          type: object
+          additionalProperties:
+            type: number
+            format: double
+          description: Optional per-item price overrides keyed by itemId (string). Admin use only.
 
     CheckoutResponse:
       type: object
@@ -296,10 +302,14 @@ components:
         quantity:
           type: integer
           format: int32
+        price:
+          type: number
+          format: double
       required:
         - itemId
         - name
         - quantity
+        - price
 
     OrderSummary:
       type: object
@@ -308,6 +318,8 @@ components:
           type: integer
           format: int64
           description: Purchase ID
+        customerName:
+          type: string
         trackingNumber:
           type: string
         purchaseDate:
@@ -329,9 +341,11 @@ components:
             $ref: '#/components/schemas/OrderItem'
       required:
         - id
+        - customerName
         - status
         - totalAmount
         - items
+        - trackingNumber
 
 paths:
   /auth/send-otp:
@@ -662,6 +676,50 @@ paths:
           $ref: '#/components/responses/UnauthorizedError'
         '403':
           $ref: '#/components/responses/ForbiddenError'
+          
+  /admin/orders:
+    get:
+      tags:
+        - Admin
+      summary: Get orders list of all users
+      description: Retrieves all purchase orders, newest first
+      operationId: getOrders
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Search keyword matched case-insensitively against order. Omit or leave empty to return all items.
+        - name: page
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Page number to display the Orders
+        - name: size
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+          description: Size of the page to display the Orders
+      responses:
+        '200':
+          description: Successfully retrieved orders
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderSummary'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
 
   /customer/items:
     get:
@@ -881,7 +939,7 @@ paths:
         - Customer
       summary: Get orders for a user
       description: Retrieves all purchase orders for the specified user, newest first
-      operationId: getOrders
+      operationId: getCustomerOrders
       security:
         - bearerAuth: []
       parameters:

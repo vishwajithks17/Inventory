@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import styles from "./Topbar.module.scss";
 import { CartIcon, UserIcon } from "../../assets/icons";
 import { useAuth } from "../../context/AuthContext";
+import { useCart } from "../../context/CartContext";
 import { useView } from "../Container/HomePage";
 import { CartModal } from "../Cart/CartModal";
 import { OrderSuccessModal } from "../Cart/OrderSuccessModal";
@@ -13,6 +14,7 @@ interface RightSectionProps {
 
 export function RightSection({ showMobileMenu, setShowMobileMenu }: Readonly<RightSectionProps>) {
   const { logout, user, isAdmin } = useAuth();
+  const { cartCount } = useCart();
   const { onSelectedViewChange } = useView();
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -44,6 +46,9 @@ export function RightSection({ showMobileMenu, setShowMobileMenu }: Readonly<Rig
     <div className={styles.rightSection}>
       <button className={styles.cartButton} aria-label="Shopping cart" onClick={() => setIsCartOpen(true)}>
         <CartIcon width={24} height={24} />
+        {cartCount > 0 && (
+          <span className={styles.cartBadge}>{cartCount > 99 ? "99+" : cartCount}</span>
+        )}
       </button>
 
       {/* Desktop User Dropdown */}

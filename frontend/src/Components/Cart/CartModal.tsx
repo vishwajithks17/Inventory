@@ -14,13 +14,13 @@ function useIsMobile(breakpoint = 768) {
   }, [mq]);
   return isMobile;
 }
-import { Button, Input, Select } from "antd";
+import { Button, Input } from "antd";
 import { Modal } from "../Common";
 import { PRODUCT_PLACEHOLDER } from "../../assets/icons";
 import styles from "./CartModal.module.scss";
 import { useAuth } from "../../context/AuthContext";
 import { customerApi } from "../../lib/api-client";
-import type { Item } from "../../api";
+import type { Item, CheckoutRequest } from "../../api";
 import { MapPickerOverlay, type DeliveryLocation } from "./MapPickerOverlay";
 
 function loadRazorpay(): Promise<void> {
@@ -60,7 +60,7 @@ interface CartModalProps {
 }
 
 export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartModalProps>) {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [cartItems, setCartItems] = useState<Item[]>([]);
   const [loadingId, setLoadingId] = useState<number | null>(null);
   const [step, setStep] = useState<Step>("cart");
@@ -69,10 +69,18 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
   const [response, setResponse] = useState<ResponseState>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
+  const [priceOverrides, setPriceOverrides] = useState<Record<number, string>>({});
 
   const isMobile = useIsMobile();
   const userId = user?.id ? parseInt(user.id, 10) : null;
-  const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const effectivePrice = (item: Item) => {
+    if (isAdmin && item.id != null && priceOverrides[item.id] !== undefined) {
+      const v = parseFloat(priceOverrides[item.id]);
+      return isNaN(v) ? item.price : v;
+    }
+    return item.price;
+  };
+  const total = cartItems.reduce((sum, item) => sum + effectivePrice(item) * item.quantity, 0);
 
   const fetchCart = useCallback(async () => {
     if (!userId || isNaN(userId)) return;
@@ -95,6 +103,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
     setErrors({});
     setResponse(null);
     setMapOpen(false);
+    setPriceOverrides({});
   };
 
   const changeQty = async (item: Item, delta: number) => {
@@ -168,6 +177,14 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
     setIsSubmitting(true);
     setResponse(null);
     try {
+      const overridesPayload: CheckoutRequest["itemPriceOverrides"] = isAdmin
+        ? Object.fromEntries(
+            Object.entries(priceOverrides)
+              .filter(([, v]) => v !== "" && !isNaN(parseFloat(v)))
+              .map(([k, v]) => [k, parseFloat(v)])
+          )
+        : undefined;
+
       const { data: checkoutData } = await customerApi.checkout({
         userId,
         totalAmount: total,
@@ -178,6 +195,9 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
           deliveryLongitude: form.deliveryLng!,
           deliveryLocationLabel: form.deliveryLabel,
         } : {}),
+        ...(overridesPayload && Object.keys(overridesPayload).length > 0
+          ? { itemPriceOverrides: overridesPayload }
+          : {}),
       });
 
       await loadRazorpay();
@@ -255,7 +275,23 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
                     <div className={styles.cartItemMeta}>{item.category}</div>
                   </div>
                   <div className={styles.cartItemRight}>
-                    <div className={styles.cartItemPrice}>₹{(item.price * item.quantity).toFixed(2)}</div>
+                    {isAdmin ? (
+                      <div className={styles.cartItemPriceEdit}>
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>Unit price</span>
+                        <Input
+                          size="small"
+                          prefix="₹"
+                          style={{ width: 90 }}
+                          value={item.id != null && priceOverrides[item.id] !== undefined
+                            ? priceOverrides[item.id]
+                            : String(item.price)}
+                          onChange={(e) => item.id != null && setPriceOverrides(p => ({ ...p, [item.id!]: e.target.value }))}
+                        />
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>= ₹{(effectivePrice(item) * item.quantity).toFixed(2)}</span>
+                      </div>
+                    ) : (
+                      <div className={styles.cartItemPrice}>₹{(effectivePrice(item) * item.quantity).toFixed(2)}</div>
+                    )}
                     <div className={styles.cartItemQtyControl}>
                       <button
                         className={styles.cartItemQtyBtn}

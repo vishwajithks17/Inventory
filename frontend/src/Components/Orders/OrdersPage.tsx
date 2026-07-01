@@ -55,7 +55,7 @@ export function OrdersPage() {
     if (!userId || isNaN(userId)) return;
     setLoading(true);
     try {
-      const res = await customerApi.getOrders(userId);
+      const res = await customerApi.getCustomerOrders(userId);
       setOrders(res.data);
     } catch {
       setOrders([]);

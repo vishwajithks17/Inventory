@@ -273,3 +273,53 @@ $breakpoint-mobile: 768px;
     }
   }
 }
+
+.chevronCell {
+  width: 40px;
+  padding: 0 4px 0 12px !important;
+}
+
+.chevronButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  background-color: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  color: $gray-600;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  svg {
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+  }
+
+  &.expanded svg {
+    transform: rotate(90deg);
+  }
+
+  &:hover {
+    background-color: $gray-100;
+    color: $text-color;
+  }
+}
+
+.expandedRow {
+  background-color: #f9fafb;
+
+  &:hover {
+    background-color: #f9fafb !important;
+  }
+}
+
+.expandedCell {
+  padding: 0 !important;
+  border-bottom: 2px solid $border-color;
+}
+
+.expandedContent {
+  padding: 16px 24px;
+}

@@ -16,7 +16,7 @@ export function Content() {
           <FeaturedProductsSection />
         </>
       )}
-      {selectedView === "Dashboard" && <Dashboard />}
+      {selectedView === "Admin" && <Dashboard />}
       {selectedView === "Orders" && <OrdersPage />}
     </div>
   );
