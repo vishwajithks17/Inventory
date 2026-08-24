@@ -1,4 +1,4 @@
-import { memo, useEffect, useState } from "react";
+import { memo, useEffect, useState, useCallback } from "react";
 import { DataTable } from "../Common";
 import type { Column } from "../Common";
 import type { FilterGroup } from "../Common/FilterButton";
@@ -111,22 +111,56 @@ const columns: Column<OrderSummary>[] = [
   },
 ];
 
+const PAGE_SIZE = 5;
+
 export const RecentOrders = memo(function RecentOrders() {
   const [orders, setOrders] = useState<OrderSummary[]>([]);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
+
+  const fetchOrders = useCallback((pageNum: number, query?: string, filters: Record<string, string[]> = {}) => {
+    const statuses = filters.status?.length ? filters.status : undefined;
+    const dateRange = filters.date;
+    const dateFrom = dateRange?.[0] && dateRange[0] !== "" ? dateRange[0] : undefined;
+    const dateTo = dateRange?.[1] && dateRange[1] !== "" ? dateRange[1] : undefined;
+    const amountRange = filters.total;
+    const minAmount = amountRange?.[0] && amountRange[0] !== "" ? Number(amountRange[0]) : undefined;
+    const maxAmount = amountRange?.[1] && amountRange[1] !== "" ? Number(amountRange[1]) : undefined;
+
+    adminApi.getOrders(pageNum, PAGE_SIZE, query || undefined, statuses, dateFrom, dateTo, minAmount, maxAmount)
+      .then((res) => {
+        setOrders(res.data);
+        setHasMore(res.data.length === PAGE_SIZE);
+      })
+      .catch((err) => console.error("Failed to get Order details", err));
+  }, []);
 
   useEffect(() => {
-    adminApi.getOrders(1, 5, undefined)
-      .then((res) => setOrders(res.data))
-      .catch((err) => console.log(err));
-  },[])
+    fetchOrders(0, searchQuery || undefined, activeFilters);
+  }, [searchQuery]);
+
+  const handleFilterChange = useCallback((filters: Record<string, string[]>) => {
+    setActiveFilters(filters);
+    setPage(0);
+    fetchOrders(0, searchQuery || undefined, filters);
+  }, [fetchOrders, searchQuery]);
 
   const handleStatusChange = (trackingNumber: string, newStatus: OrderSummary["status"]) => {
-    setOrders((prevOrders) =>
+    adminApi.updateOrderStatus(trackingNumber, newStatus)
+      .then(() => setOrders((prevOrders) =>
       prevOrders.map((order) =>
         order.trackingNumber === trackingNumber ? { ...order, status: newStatus } : order
       )
-    );
+    )).catch((err) => console.log(err));
   };
+
+  const handlePageChange = useCallback((newPage: number) => {
+    setPage(newPage);
+    fetchOrders(newPage, searchQuery || undefined, activeFilters);
+  }, [fetchOrders, searchQuery, activeFilters]);
+
 
   const renderMenu = (order: OrderSummary, closeMenu: () => void) => (
     <>
@@ -217,9 +251,12 @@ export const RecentOrders = memo(function RecentOrders() {
       renderMenu={renderMenu}
       renderExpanded={renderOrderItems}
       searchPlaceholder="Search orders..."
-      itemsPerPage={5}
       getRowKey={(order) => order.trackingNumber}
       filterGroups={filterGroups}
+      onSearch={setSearchQuery}
+      searchMode="enter"
+      onFilterChange={handleFilterChange}
+      externalPagination={{ page, hasMore, onPageChange: handlePageChange }}
     />
   );
 });

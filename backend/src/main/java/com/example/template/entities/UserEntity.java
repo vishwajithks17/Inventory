@@ -6,11 +6,15 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
 
 @Data
 @Table(name = "users")
 @Entity
+@Builder
+@AllArgsConstructor
 public class UserEntity {
 
     @Id
@@ -45,4 +49,7 @@ public class UserEntity {
     @Column(name = "role", nullable = false)
     private String role;
 
+    public UserEntity() {
+        // Default constructor for JPA
+    }
 }

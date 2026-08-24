@@ -4,7 +4,7 @@ import { adminApi } from "../../lib/api-client";
 import styles from "./BulkCsvUpload.module.scss";
 import { VALID_CATEGORIES } from "./constants";
 
-const CSV_TEMPLATE = "name,price,quantity,category\nExample Product,99.99,10,Tools\n";
+const CSV_TEMPLATE = "name,price,quantity,category,base_unit\nExample Product,99.99,10,Tools,\nRope,5.00,100,Tools,METER\n";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 type ParsedRow = {
@@ -13,19 +13,22 @@ type ParsedRow = {
   price: string;
   quantity: string;
   category: string;
+  baseUnit: string;
   errors: string[];
 };
 
 type ImportResult = { imported: number; skipped: number };
 
 function validateRow(raw: string[], rowNum: number): ParsedRow {
-  const [name = "", price = "", quantity = "", category = ""] = raw.map((s) => s.trim());
+  const [name = "", price = "", quantity = "", category = "", baseUnit = ""] = raw.map((s) => s.trim());
   const errors: string[] = [];
   if (!name) errors.push("Name required");
   if (!price || isNaN(Number(price)) || Number(price) < 0) errors.push("Invalid price");
-  if (!quantity || isNaN(Number(quantity)) || !Number.isInteger(Number(quantity)) || Number(quantity) < 0) errors.push("Invalid quantity");
+  if (!quantity || isNaN(Number(quantity)) || Number(quantity) < 0) errors.push("Invalid quantity");
   if (!VALID_CATEGORIES.has(category)) errors.push("Invalid category");
-  return { rowNum, name, price, quantity, category, errors };
+  const VALID_UNITS = new Set(["", "METER", "LITER", "KG", "GRAM"]);
+  if (!VALID_UNITS.has(baseUnit.toUpperCase())) errors.push("Invalid base_unit");
+  return { rowNum, name, price, quantity, category, baseUnit: baseUnit.toUpperCase() || "", errors };
 }
 
 function parseCsvLine(line: string): string[] {
@@ -73,10 +76,10 @@ function quoteCsvField(value: string): string {
 }
 
 function buildValidFile(rows: ParsedRow[]): File {
-  const header = "name,price,quantity,category\n";
+  const header = "name,price,quantity,category,base_unit\n";
   const body = rows
     .filter((r) => r.errors.length === 0)
-    .map((r) => [r.name, r.price, r.quantity, r.category].map(quoteCsvField).join(","))
+    .map((r) => [r.name, r.price, r.quantity, r.category, r.baseUnit].map(quoteCsvField).join(","))
     .join("\n");
   return new File([header + body], "import.csv", { type: "text/csv" });
 }
@@ -248,6 +251,7 @@ export function BulkCsvUpload({ onCancel, onDone }: Readonly<BulkCsvUploadProps>
                     <th>Price (₹)</th>
                     <th>Qty</th>
                     <th>Category</th>
+                    <th>Unit</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -279,6 +283,7 @@ export function BulkCsvUpload({ onCancel, onDone }: Readonly<BulkCsvUploadProps>
                           <div className={styles.cellError}>Invalid category</div>
                         )}
                       </td>
+                      <td>{row.baseUnit || "—"}</td>
                       <td>
                         <span className={styles.badgeErr}>✕ Error</span>
                       </td>
@@ -318,7 +323,7 @@ export function BulkCsvUpload({ onCancel, onDone }: Readonly<BulkCsvUploadProps>
       {/* Footer */}
       <div className={styles.footer}>
         <div>
-          {step === 1 && <span className={styles.footerHint}>Columns: name, price, quantity, category</span>}
+          {step === 1 && <span className={styles.footerHint}>Columns: name, price, quantity, category, base_unit (optional)</span>}
           {step === 2 && <Button onClick={() => { setStep(1); setApiError(null); }}>← Back</Button>}
         </div>
         <div className={styles.footerRight}>

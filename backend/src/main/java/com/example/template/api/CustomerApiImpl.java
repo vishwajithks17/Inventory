@@ -42,7 +42,7 @@ public class CustomerApiImpl implements CustomerApi {
         return ResponseEntity.ok(inventoryService.getInventory(pageable));
     }
 
-    public ResponseEntity<Boolean> addToCart(Long userId, Long itemId, Integer quantity) {
+    public ResponseEntity<Boolean> addToCart(Long userId, Long itemId, Double quantity) {
         return ResponseEntity.ok(cartService.addToCart(userId, itemId, quantity));
     }
     public ResponseEntity<Cart> getCart(Long userId) {
@@ -59,7 +59,7 @@ public class CustomerApiImpl implements CustomerApi {
         PaymentResponse paymentResponse = paymentService.confirmPayment(paymentRequest);
         if(PaymentResponse.StatusEnum.SUCCESS.equals(paymentResponse.getStatus())) {
             cartService.clearCart(paymentRequest.getUserId());
-            Map<Long, Integer> itemIdToQuantityMap = purchaseService.getItemsPurchasedByOrderId(paymentRequest.getOrderId());
+            Map<Long, Double> itemIdToQuantityMap = purchaseService.getItemsPurchasedByOrderId(paymentRequest.getOrderId());
             inventoryService.updateInventoryStockForAPurchase(itemIdToQuantityMap);
             return ResponseEntity.ok(paymentResponse);
         } else if(PaymentResponse.StatusEnum.FAILURE.equals(paymentResponse.getStatus())) {

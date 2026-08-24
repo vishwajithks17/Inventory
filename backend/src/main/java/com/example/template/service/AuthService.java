@@ -8,13 +8,18 @@ import com.example.template.util.JwtUtil;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.twilio.rest.api.v2010.account.Message;
 import com.twilio.type.PhoneNumber;
+import java.util.Arrays;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.log4j.Log4j2;
 import org.apache.commons.lang3.RandomStringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
+@Log4j2
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -27,14 +32,19 @@ public class AuthService {
 
     private final UserService userService;
     private final Cache<String, String> otpCache;
+    private final Environment environment;
 
     public void sendSms(String toPhoneNumber, String messageBody) {
-        String normalizedNumber = normalizePhoneNumber(toPhoneNumber);
-        Message.creator(
-                new PhoneNumber(normalizedNumber),
-                new PhoneNumber(fromPhoneNumber),
-                messageBody)
-            .create();
+        if(Arrays.asList(environment.getActiveProfiles()).contains("dev")) {
+            LOGGER.info("No SMS sent in dev mode");
+        } else {
+            String normalizedNumber = normalizePhoneNumber(toPhoneNumber);
+            Message.creator(
+                    new PhoneNumber(normalizedNumber),
+                    new PhoneNumber(fromPhoneNumber),
+                    messageBody)
+                .create();
+        }
     }
 
     private String normalizePhoneNumber(String phoneNumber) {
@@ -46,7 +56,12 @@ public class AuthService {
     }
 
     public String generateOtp(String phoneNo) {
-        String otp = RandomStringUtils.secure().nextNumeric(6);
+        String otp;
+        if(Arrays.asList(environment.getActiveProfiles()).contains("dev")) {
+            otp = "123456";
+        } else {
+            otp = RandomStringUtils.secure().nextNumeric(6);
+        }
         otpCache.put(phoneNo, otp);
         return otp;
     }

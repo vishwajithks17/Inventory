@@ -138,9 +138,12 @@ components:
           format: double
           description: Price of the item
         quantity:
-          type: integer
-          format: int32
+          type: number
+          format: double
           description: Available quantity in inventory
+        baseUnit:
+          type: string
+          description: Unit of measure for loose items (METER, LITER, KG, GRAM). Null for count-based items.
         status:
           type: string
           description: Status of the Item (In Stock, Out of Stock, Low Stock)
@@ -178,6 +181,7 @@ components:
       required:
         - userId
         - totalAmount
+        - isAdminDriven
       properties:
         userId:
           type: integer
@@ -203,6 +207,12 @@ components:
           type: string
           format: email
           description: Customer email address — saved to user profile on checkout
+        phoneNo:
+          type: string
+          description: Customer phone number as contact information
+        isAdminDriven:
+          type: boolean
+          description: A flag suggesting if the purchase is admin driven
         itemPriceOverrides:
           type: object
           additionalProperties:
@@ -300,8 +310,8 @@ components:
         name:
           type: string
         quantity:
-          type: integer
-          format: int32
+          type: number
+          format: double
         price:
           type: number
           format: double
@@ -555,6 +565,40 @@ paths:
             type: integer
             format: int64
           description: Size of the page to display the Items from Inventory
+        - name: categories
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+          description: Filter by category values
+        - name: statuses
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+          description: Filter by stock status (In Stock, Low Stock, Out of Stock)
+        - name: minPrice
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Minimum item price (inclusive)
+        - name: maxPrice
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Maximum item price (inclusive)
       responses:
         '200':
           description: Successfully retrieved inventory
@@ -707,6 +751,44 @@ paths:
             type: integer
             format: int64
           description: Size of the page to display the Orders
+        - name: statuses
+          in: query
+          required: false
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+          description: Filter by order status values
+        - name: dateFrom
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Filter orders on or after this date (YYYY-MM-DD)
+        - name: dateTo
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date
+          description: Filter orders on or before this date (YYYY-MM-DD)
+        - name: minAmount
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Minimum total order amount (inclusive)
+        - name: maxAmount
+          in: query
+          required: false
+          schema:
+            type: number
+            format: double
+          description: Maximum total order amount (inclusive)
       responses:
         '200':
           description: Successfully retrieved orders
@@ -721,6 +803,44 @@ paths:
         '403':
           $ref: '#/components/responses/ForbiddenError'
 
+  /admin/order/status:
+    put:
+      tags:
+        - Admin
+      summary: Update the status of order
+      description: Updates the status of order purchased based on real time updates
+      operationId: updateOrderStatus
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: orderId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Tracking number for the order
+        - name: status
+          in: query
+          required: true
+          schema:
+            type: string
+          description: New status for the order
+      responses:
+        '200':
+          description: Order status updated successfully
+          content:
+            application/json:
+              schema:
+                type: boolean
+        '400':
+          description: Invalid parameters
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          description: Order not found
+          
   /customer/items:
     get:
       tags:
@@ -793,10 +913,9 @@ paths:
           in: query
           required: true
           schema:
-            type: integer
-            format: int32
-            minimum: 1
-          description: Quantity to add
+            type: number
+            format: double
+          description: Quantity delta to add (negative to remove)
       responses:
         '200':
           description: Item added to cart successfully

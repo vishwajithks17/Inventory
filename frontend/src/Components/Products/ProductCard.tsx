@@ -51,7 +51,9 @@ export function ProductCard({ id, name, price, preSignedUrl, category, quantity,
         <span className={styles.category}>{category}</span>
         <h3 className={styles.name}>{name}</h3>
         <div className={styles.footer}>
-          <span className={styles.price}>₹{price.toFixed(2)}</span>
+          <span className={styles.price}>
+            ₹{price.toFixed(2)}
+          </span>
           <div className={styles.actionWrapper}>
             <button
               className={`${styles.addButton}${qty > 0 ? ` ${styles.hidden}` : ""}`}
@@ -67,7 +69,7 @@ export function ProductCard({ id, name, price, preSignedUrl, category, quantity,
             >
               <button className={styles.qtyBtn} onClick={() => changeQty(-1)} disabled={loading} tabIndex={qty === 0 ? -1 : 0}>−</button>
               <span className={styles.qtyDisplay}>{qty}</span>
-              <button className={styles.qtyBtn} onClick={() => changeQty(1)} disabled={loading || !inStock} tabIndex={qty === 0 ? -1 : 0}>+</button>
+              <button className={styles.qtyBtn} onClick={() => changeQty(1)} disabled={loading || !inStock || qty >= quantity} tabIndex={qty === 0 ? -1 : 0}>+</button>
             </div>
           </div>
         </div>

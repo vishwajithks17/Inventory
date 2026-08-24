@@ -130,6 +130,7 @@ export function Dashboard() {
       {selectedSection === "Orders" && <RecentOrders />}
 
       {<AddProductModal isOpen={modalOpen} onClose={handleModalClose} onSuccess={() => setInventoryRefreshKey((k) => k + 1)} />}
+
     </div>
   );
 }

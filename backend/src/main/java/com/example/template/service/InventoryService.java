@@ -5,12 +5,14 @@ import com.example.template.entities.ItemEntity;
 import com.example.template.enums.ImageUploadStatus;
 import com.example.template.mapper.CustomMapper;
 import com.example.template.repository.ItemRepository;
+import com.example.template.repository.ItemSpecifications;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,6 +41,15 @@ public class InventoryService {
 
     public List<Item> getInventory(String search, Pageable pageable) {
         return itemRepository.searchByNameOrCategory(search, pageable).stream()
+                .map(this::toItemWithPreSignedUrlAndStockStatus)
+                .collect(Collectors.toList());
+    }
+
+    public List<Item> getInventory(String search, List<String> categories, List<String> statuses,
+                                   Double minPrice, Double maxPrice, Pageable pageable) {
+        Specification<ItemEntity> spec = ItemSpecifications.withFilters(
+            search, categories, statuses, minPrice, maxPrice, stockThreshold);
+        return itemRepository.findAll(spec, pageable).stream()
                 .map(this::toItemWithPreSignedUrlAndStockStatus)
                 .collect(Collectors.toList());
     }
@@ -87,7 +98,7 @@ public class InventoryService {
         return item;
     }
 
-    private Item.StatusEnum determineStockStatus(Integer quantity) {
+    private Item.StatusEnum determineStockStatus(double quantity) {
         return (quantity > 0 && quantity < stockThreshold) ? Item.StatusEnum.LOW_STOCK : (quantity > 0 ? Item.StatusEnum.IN_STOCK : Item.StatusEnum.OUT_OF_STOCK);
     }
 
@@ -98,10 +109,10 @@ public class InventoryService {
         blobStorageService.deleteObject(existing.getName());
     }
 
-    public void updateInventoryStockForAPurchase(Map<Long, Integer> itemIdToQuantityMap) {
+    public void updateInventoryStockForAPurchase(Map<Long, Double> itemIdToQuantityMap) {
         List<ItemEntity> itemsToUpdate = itemRepository.findAllById(itemIdToQuantityMap.keySet());
         itemsToUpdate.forEach(item -> {
-            Integer quantityPurchased = itemIdToQuantityMap.get(item.getId());
+            Double quantityPurchased = itemIdToQuantityMap.get(item.getId());
             item.setQuantity(item.getQuantity() - quantityPurchased);
         });
         itemRepository.saveAll(itemsToUpdate);

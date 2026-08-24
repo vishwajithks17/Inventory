@@ -5,12 +5,15 @@ import com.example.template.api.model.OrderSummary;
 import com.example.template.entities.PurchaseEntity;
 import com.example.template.entities.PurchaseItemsEntity;
 import com.example.template.repository.PurchaseRepository;
+import com.example.template.repository.PurchaseSpecifications;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +32,14 @@ public class OrderService {
     public List<OrderSummary> getAllOrders(Pageable pageable) {
         List<PurchaseEntity> purchases = purchaseRepository.findAllByOrderByPurchaseDateDesc(pageable);
         return purchases.stream().map(this::toOrderSummary).collect(Collectors.toList());
+    }
+
+    public List<OrderSummary> getAllOrders(String search, List<String> statuses, LocalDate dateFrom,
+                                           LocalDate dateTo, Double minAmount, Double maxAmount, Pageable pageable) {
+        Specification<PurchaseEntity> spec = PurchaseSpecifications.withFilters(
+            search, statuses, dateFrom, dateTo, minAmount, maxAmount);
+        return purchaseRepository.findAll(spec, pageable).stream()
+                .map(this::toOrderSummary).collect(Collectors.toList());
     }
 
     private OrderSummary toOrderSummary(PurchaseEntity purchase) {

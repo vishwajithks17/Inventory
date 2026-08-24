@@ -107,6 +107,7 @@ export const InventorySection = memo(function InventorySection({ refreshKey }: R
 
   const [inventory, setInventory] = useState<Item[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
+  const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Item | null>(null);
@@ -115,8 +116,14 @@ export const InventorySection = memo(function InventorySection({ refreshKey }: R
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const isFirstRender = useRef(true);
 
-  const fetchInventory = useCallback((query?: string, pageNum = 0) => {
-    adminApi.getInventory(pageNum, PAGE_SIZE, query || undefined)
+  const fetchInventory = useCallback((query?: string, filters: Record<string, string[]> = {}, pageNum = 0) => {
+    const categories = filters.category?.length ? filters.category : undefined;
+    const statuses = filters.status?.length ? filters.status : undefined;
+    const priceRange = filters.price;
+    const minPrice = priceRange?.[0] && priceRange[0] !== "" ? Number(priceRange[0]) : undefined;
+    const maxPrice = priceRange?.[1] && priceRange[1] !== "" ? Number(priceRange[1]) : undefined;
+
+    adminApi.getInventory(pageNum, PAGE_SIZE, query || undefined, categories, statuses, minPrice, maxPrice)
       .then((res) => {
         setInventory(res.data);
         setHasMore(res.data.length === PAGE_SIZE);
@@ -127,20 +134,26 @@ export const InventorySection = memo(function InventorySection({ refreshKey }: R
   useEffect(() => {
     if (isFirstRender.current) {
       isFirstRender.current = false;
-      fetchInventory(undefined, 0);
+      fetchInventory(undefined, {}, 0);
       return;
     }
     const timer = setTimeout(() => {
       setPage(0);
-      fetchInventory(searchQuery, 0);
+      fetchInventory(searchQuery, activeFilters, 0);
     }, 300);
     return () => clearTimeout(timer);
   }, [refreshKey, searchQuery, fetchInventory]);
 
+  const handleFilterChange = useCallback((filters: Record<string, string[]>) => {
+    setActiveFilters(filters);
+    setPage(0);
+    fetchInventory(searchQuery || undefined, filters, 0);
+  }, [fetchInventory, searchQuery]);
+
   const handlePageChange = useCallback((newPage: number) => {
     setPage(newPage);
-    fetchInventory(searchQuery || undefined, newPage);
-  }, [fetchInventory, searchQuery]);
+    fetchInventory(searchQuery || undefined, activeFilters, newPage);
+  }, [fetchInventory, searchQuery, activeFilters]);
 
   const handleConfirmDelete = useCallback(async () => {
     if (!productToDelete?.id) return;
@@ -148,11 +161,11 @@ export const InventorySection = memo(function InventorySection({ refreshKey }: R
       await adminApi.deleteItemFromInventory(productToDelete.id);
       setIsDeleteOpen(false);
       setProductToDelete(null);
-      fetchInventory(searchQuery || undefined, page);
+      fetchInventory(searchQuery || undefined, activeFilters, page);
     } catch (err) {
       console.error("Failed to delete product", err);
     }
-  }, [productToDelete, fetchInventory, searchQuery, page]);
+  }, [productToDelete, fetchInventory, searchQuery, activeFilters, page]);
 
   const handleCancelDelete = useCallback(() => {
     setIsDeleteOpen(false);
@@ -198,13 +211,14 @@ export const InventorySection = memo(function InventorySection({ refreshKey }: R
         getRowKey={(product) => String(product.id)}
         filterGroups={inventoryFilterGroups}
         onSearch={setSearchQuery}
+        onFilterChange={handleFilterChange}
         externalPagination={{ page, hasMore, onPageChange: handlePageChange }}
       />
       <EditProductModal
         isOpen={isEditOpen}
         onClose={() => setIsEditOpen(false)}
         product={selectedProduct}
-        onSaveSuccess={() => fetchInventory(searchQuery || undefined, page)}
+        onSaveSuccess={() => fetchInventory(searchQuery || undefined, activeFilters, page)}
       />
       <Modal
         isOpen={isDeleteOpen}

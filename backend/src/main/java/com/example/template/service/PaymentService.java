@@ -3,6 +3,7 @@ package com.example.template.service;
 import com.example.template.api.model.CheckoutResponse;
 import com.example.template.api.model.PaymentRequest;
 import com.example.template.api.model.PaymentResponse;
+import com.example.template.enums.PurchaseStatus;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
@@ -50,16 +51,18 @@ public class PaymentService {
             com.razorpay.Payment payment = razorpayClient.payments.fetch(request.getPaymentId());
             if ("captured".equals(payment.get("status"))) {
                 String paymentMethod = payment.get("method");
-                String trackingNo = purchaseService.confirmPurchase(request.getOrderId(), paymentMethod);
+                String trackingNo = purchaseService.confirmPurchase(request.getOrderId(), paymentMethod, PurchaseStatus.PROCESSING.toString());
                 return PaymentResponse.builder()
                     .status(PaymentResponse.StatusEnum.SUCCESS)
                     .message("Payment successful")
                     .trackingNo(trackingNo)
                     .build();
             } else {
+                String trackingNo = purchaseService.confirmPurchase(request.getOrderId(), null, PurchaseStatus.FAILED.toString());
                 return PaymentResponse.builder()
                     .status(PaymentResponse.StatusEnum.FAILURE)
                     .message("Payment failed with status: " + payment.get("status"))
+                    .trackingNo(trackingNo)
                     .build();
             }
         } catch (RazorpayException e) {

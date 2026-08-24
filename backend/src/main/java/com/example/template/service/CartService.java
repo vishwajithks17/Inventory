@@ -28,12 +28,12 @@ public class CartService {
         return cartRepository.findByUserIdAndIsActive(userId, true);
     }
 
-    public Boolean addToCart(Long userId, Long itemId, int quantity) {
+    public Boolean addToCart(Long userId, Long itemId, double quantity) {
         CartEntity cartEntity = getActiveCartEntityByUserId(userId);
         if(Objects.nonNull(cartEntity)) {
             for(CartItemsEntity cartItems : cartEntity.getItems()) {
                 if(cartItems.getItemId().equals(itemId)) {
-                    int newQty = cartItems.getQuantity() + quantity;
+                    double newQty = cartItems.getQuantity() + quantity;
                     if (newQty <= 0) {
                         cartEntity.getItems().remove(cartItems);
                     } else {
@@ -71,7 +71,7 @@ public class CartService {
         CartEntity cartEntity = getActiveCartEntityByUserId(userId);
         if (Objects.isNull(cartEntity)) return null;
 
-        Map<Long, Integer> cartQuantities = cartEntity.getItems().stream()
+        Map<Long, Double> cartQuantities = cartEntity.getItems().stream()
             .collect(Collectors.toMap(CartItemsEntity::getItemId, CartItemsEntity::getQuantity));
 
         List<Item> items = inventoryService.getItemsByIds(new ArrayList<>(cartQuantities.keySet()));

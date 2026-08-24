@@ -24,7 +24,7 @@ public class UserService {
     }
 
     public Long getUserIdByPhoneNo(String phoneNo) {
-        UserEntity user = userRepository.findByPhoneNo(phoneNo);
+        UserEntity user = getUserByPhoneNo(phoneNo);
         if(Objects.nonNull(user)) {
             return user.getId();
         }
@@ -37,5 +37,13 @@ public class UserService {
         user.setName(phoneNo);
         user.setRole(User.RoleEnum.USER.getValue());
         return userRepository.save(user).getId();
+    }
+
+    public UserEntity getUserByPhoneNo(String phoneNo) {
+        return userRepository.findByPhoneNo(phoneNo);
+    }
+
+    public UserEntity createUser(UserEntity userEntity) {
+        return userRepository.save(userEntity);
     }
 }

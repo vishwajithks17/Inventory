@@ -66,6 +66,9 @@ public class PurchaseEntity {
     @Column(name = "order_id", unique = true)
     private String orderId;
 
+    @Column(name = "is_admin_driven", nullable = false)
+    private Boolean isAdminDriven;
+
     public PurchaseEntity() {
         // Default constructor for JPA
     }

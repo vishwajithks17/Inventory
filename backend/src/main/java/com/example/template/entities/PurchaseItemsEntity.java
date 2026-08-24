@@ -27,7 +27,7 @@ public class PurchaseItemsEntity {
     private Long itemId;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity;
+    private double quantity;
 
     @Column(name = "item_name")
     private String itemName;

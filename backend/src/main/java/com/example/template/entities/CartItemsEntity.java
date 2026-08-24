@@ -27,7 +27,7 @@ public class CartItemsEntity {
     private Long itemId;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity;
+    private double quantity;
 
     @ManyToOne
     @JoinColumn(name = "cart_id")

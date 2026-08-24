@@ -1,5 +1,4 @@
 databaseChangeLog:
-  # Create sequences for all tables
   - changeSet:
       id: 1-create-sequences
       author: system
@@ -29,7 +28,6 @@ databaseChangeLog:
             startValue: 1
             incrementBy: 50
 
-  # Create users table
   - changeSet:
       id: 2-create-users-table
       author: system
@@ -50,6 +48,9 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
+                  name: email
+                  type: VARCHAR(255)
+              - column:
                   name: address_line1
                   type: VARCHAR(255)
               - column:
@@ -69,13 +70,14 @@ databaseChangeLog:
                   type: VARCHAR(20)
                   constraints:
                     nullable: false
+                    unique: true
+                    uniqueConstraintName: uq_users_phone_no
               - column:
                   name: role
                   type: VARCHAR(20)
                   constraints:
                     nullable: false
 
-  # Create item table
   - changeSet:
       id: 3-create-item-table
       author: system
@@ -105,11 +107,16 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: quantity
-                  type: INTEGER
+                  type: DECIMAL(10,3)
                   constraints:
                     nullable: false
+              - column:
+                  name: base_unit
+                  type: VARCHAR(20)
+              - column:
+                  name: image_upload_status
+                  type: VARCHAR(20)
 
-  # Create cart table
   - changeSet:
       id: 4-create-cart-table
       author: system
@@ -140,7 +147,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-  # Create cart_items table
   - changeSet:
       id: 5-create-cart-items-table
       author: system
@@ -162,7 +168,7 @@ databaseChangeLog:
                     nullable: false
               - column:
                   name: quantity
-                  type: INTEGER
+                  type: DECIMAL(10,3)
                   constraints:
                     nullable: false
               - column:
@@ -171,7 +177,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-  # Create purchase table
   - changeSet:
       id: 6-create-purchase-table
       author: system
@@ -205,6 +210,9 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
+                  name: order_id
+                  type: VARCHAR(100)
+              - column:
                   name: shipping_address
                   type: VARCHAR(500)
               - column:
@@ -222,8 +230,13 @@ databaseChangeLog:
               - column:
                   name: delivery_location_label
                   type: VARCHAR(500)
+              - column:
+                  name: is_admin_driven
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+                  constraints:
+                    nullable: false
 
-  # Create purchase_items table
   - changeSet:
       id: 7-create-purchase-items-table
       author: system
@@ -244,8 +257,14 @@ databaseChangeLog:
                   constraints:
                     nullable: false
               - column:
+                  name: item_name
+                  type: VARCHAR(255)
+              - column:
+                  name: unit_price
+                  type: DOUBLE PRECISION
+              - column:
                   name: quantity
-                  type: INTEGER
+                  type: DECIMAL(10,3)
                   constraints:
                     nullable: false
               - column:
@@ -254,7 +273,6 @@ databaseChangeLog:
                   constraints:
                     nullable: false
 
-  # Add foreign key constraints
   - changeSet:
       id: 8-add-foreign-keys
       author: system
@@ -302,7 +320,6 @@ databaseChangeLog:
             referencedColumnNames: item_id
             onDelete: RESTRICT
 
-  # Create indexes for better query performance
   - changeSet:
       id: 9-create-indexes
       author: system
@@ -332,6 +349,13 @@ databaseChangeLog:
               - column:
                   name: status
         - createIndex:
+            tableName: purchase
+            indexName: idx_purchase_order_id
+            unique: true
+            columns:
+              - column:
+                  name: order_id
+        - createIndex:
             tableName: cart_items
             indexName: idx_cart_items_item_id
             columns:
@@ -344,65 +368,6 @@ databaseChangeLog:
               - column:
                   name: item_id
 
-  # Add email to users table
-  - changeSet:
-      id: 12-add-email-to-users
-      author: system
-      changes:
-        - addColumn:
-            tableName: users
-            columns:
-              - column:
-                  name: email
-                  type: VARCHAR(255)
-      rollback:
-        - dropColumn:
-            tableName: users
-            columnName: email
-
-  # Add image_upload_status to item table
-  - changeSet:
-      id: 11-add-image-upload-status-to-item
-      author: system
-      changes:
-        - addColumn:
-            tableName: item
-            columns:
-              - column:
-                  name: image_upload_status
-                  type: VARCHAR(20)
-      rollback:
-        - dropColumn:
-            tableName: item
-            columnName: image_upload_status
-
-  # Add order_id to purchase table
-  - changeSet:
-      id: 13-add-order-id-to-purchase
-      author: system
-      changes:
-        - addColumn:
-            tableName: purchase
-            columns:
-              - column:
-                  name: order_id
-                  type: VARCHAR(100)
-        - createIndex:
-            tableName: purchase
-            indexName: idx_purchase_order_id
-            unique: true
-            columns:
-              - column:
-                  name: order_id
-      rollback:
-        - dropIndex:
-            tableName: purchase
-            indexName: idx_purchase_order_id
-        - dropColumn:
-            tableName: purchase
-            columnName: order_id
-
-  # Add trigram indexes on item name and category for ILIKE search
   - changeSet:
       id: 10-add-item-search-indexes
       author: system

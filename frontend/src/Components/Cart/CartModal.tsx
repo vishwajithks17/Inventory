@@ -38,16 +38,18 @@ type Step = "cart" | "checkout";
 type CheckoutForm = {
   shippingAddress: string;
   email: string;
+  phoneNo: string | undefined;
   deliveryLat: number | null;
   deliveryLng: number | null;
   deliveryLabel: string;
 };
-type FormErrors = { shippingAddress?: string; deliveryLocation?: string };
+type FormErrors = { shippingAddress?: string; deliveryLocation?: string; phoneNo?: string };
 type ResponseState = { type: "success" | "error"; message: string } | null;
 
 const EMPTY_FORM: CheckoutForm = {
   shippingAddress: "",
   email: "",
+  phoneNo: undefined,
   deliveryLat: null,
   deliveryLng: null,
   deliveryLabel: "",
@@ -70,6 +72,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [priceOverrides, setPriceOverrides] = useState<Record<number, string>>({});
+  const [qtyOverrides, setQtyOverrides] = useState<Record<number, string>>({});
 
   const isMobile = useIsMobile();
   const userId = user?.id ? parseInt(user.id, 10) : null;
@@ -80,7 +83,14 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
     }
     return item.price;
   };
-  const total = cartItems.reduce((sum, item) => sum + effectivePrice(item) * item.quantity, 0);
+  const effectiveQty = (item: Item) => {
+    if (isAdmin && item.id != null && qtyOverrides[item.id] !== undefined) {
+      const v = parseFloat(qtyOverrides[item.id]);
+      return isNaN(v) ? item.quantity : v;
+    }
+    return item.quantity;
+  };
+  const total = cartItems.reduce((sum, item) => sum + effectivePrice(item) * effectiveQty(item), 0);
 
   const fetchCart = useCallback(async () => {
     if (!userId || isNaN(userId)) return;
@@ -104,6 +114,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
     setResponse(null);
     setMapOpen(false);
     setPriceOverrides({});
+    setQtyOverrides({});
   };
 
   const changeQty = async (item: Item, delta: number) => {
@@ -170,6 +181,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
   async function handlePlaceOrder() {
     const errs: FormErrors = {};
     if (!form.shippingAddress.trim()) errs.shippingAddress = "Shipping address is required";
+    if (isAdmin && !form.phoneNo?.trim()) errs.phoneNo = "Phone number is required to contact the customer";
     if (isMobile && (!form.deliveryLat || !form.deliveryLng)) errs.deliveryLocation = "Delivery location is required";
     if (Object.keys(errs).length > 0) { setErrors(errs); return; }
     if (!userId) return;
@@ -190,6 +202,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
         totalAmount: total,
         shippingAddress: form.shippingAddress,
         email: form.email || undefined,
+        ...(isAdmin ? {phoneNo: form.phoneNo } : {}),
         ...(isMobile && form.deliveryLat ? {
           deliveryLatitude: form.deliveryLat,
           deliveryLongitude: form.deliveryLng!,
@@ -198,6 +211,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
         ...(overridesPayload && Object.keys(overridesPayload).length > 0
           ? { itemPriceOverrides: overridesPayload }
           : {}),
+        isAdminDriven: isAdmin
       });
 
       await loadRazorpay();
@@ -209,7 +223,7 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
         currency: checkoutData.currency,
         order_id: checkoutData.razorpayOrderId,
         name: "Inventory Store",
-        prefill: { email: form.email || undefined },
+        prefill: { email: form.email || undefined, contact: form.phoneNo || undefined },
         handler: (paymentResponse) => {
           onClose();
           onPaymentSuccess();
@@ -245,6 +259,13 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
     setErrors((p) => ({ ...p, deliveryLocation: undefined }));
     setMapOpen(true);
   };
+
+  const handleChange = (e: any) => {
+    var newPhoneNo = e.target.value;
+    if (/^\d*$/.test(newPhoneNo) && newPhoneNo.length < 11) {
+      setForm((p) => ({ ...p, phoneNo: newPhoneNo }));
+    }
+  }
 
   return (
     <>
@@ -287,24 +308,49 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
                             : String(item.price)}
                           onChange={(e) => item.id != null && setPriceOverrides(p => ({ ...p, [item.id!]: e.target.value }))}
                         />
-                        <span style={{ fontSize: 11, color: "#6b7280" }}>= ₹{(effectivePrice(item) * item.quantity).toFixed(2)}</span>
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>= ₹{(effectivePrice(item) * effectiveQty(item)).toFixed(2)}</span>
                       </div>
                     ) : (
-                      <div className={styles.cartItemPrice}>₹{(effectivePrice(item) * item.quantity).toFixed(2)}</div>
+                      <div className={styles.cartItemPrice}>
+                        {item.baseUnit ? `${item.quantity} ${item.baseUnit.toLowerCase()} × ₹${effectivePrice(item).toFixed(2)} = ` : ""}
+                        ₹{(effectivePrice(item) * effectiveQty(item)).toFixed(2)}
+                      </div>
                     )}
-                    <div className={styles.cartItemQtyControl}>
-                      <button
-                        className={styles.cartItemQtyBtn}
-                        onClick={() => changeQty(item, -1)}
-                        disabled={loadingId === item.id}
-                      >−</button>
-                      <span className={styles.cartItemQtyDisplay}>{item.quantity}</span>
-                      <button
-                        className={styles.cartItemQtyBtn}
-                        onClick={() => changeQty(item, 1)}
-                        disabled={loadingId === item.id}
-                      >+</button>
-                    </div>
+                    {isAdmin ? (
+                      <div className={styles.cartItemPriceEdit}>
+                        <span style={{ fontSize: 11, color: "#6b7280" }}>Qty</span>
+                        <Input
+                          size="small"
+                          style={{ width: 90 }}
+                          suffix={item.baseUnit ? item.baseUnit.toLowerCase() : undefined}
+                          value={item.id != null && qtyOverrides[item.id] !== undefined
+                            ? qtyOverrides[item.id]
+                            : String(item.quantity)}
+                          onChange={(e) => item.id != null && setQtyOverrides(p => ({ ...p, [item.id!]: e.target.value }))}
+                          onBlur={() => {
+                            if (item.id == null) return;
+                            const current = effectiveQty(item);
+                            const delta = current - item.quantity;
+                            if (delta !== 0) changeQty(item, delta);
+                            setQtyOverrides(p => { const n = { ...p }; delete n[item.id!]; return n; });
+                          }}
+                        />
+                      </div>
+                    ) : (
+                      <div className={styles.cartItemQtyControl}>
+                        <button
+                          className={styles.cartItemQtyBtn}
+                          onClick={() => changeQty(item, -1)}
+                          disabled={loadingId === item.id}
+                        >−</button>
+                        <span className={styles.cartItemQtyDisplay}>{item.quantity}</span>
+                        <button
+                          className={styles.cartItemQtyBtn}
+                          onClick={() => changeQty(item, 1)}
+                          disabled={loadingId === item.id}
+                        >+</button>
+                      </div>
+                    )}
                   </div>
                 </div>
               ))}
@@ -380,6 +426,19 @@ export function CartModal({ isOpen, onClose, onPaymentSuccess }: Readonly<CartMo
                   />
                 </label>
               </div>
+
+              {isAdmin && <div className={styles.field}>
+                <label className={styles.label}>
+                  Phone No <span style={{ fontWeight: 400, color: "#6b7280" }} />
+                  <Input
+                    type="number"
+                    placeholder="Enter the 10 digit customer phone number"
+                    value={form.phoneNo}
+                    onChange={handleChange}
+                  />
+                </label>
+              </div>
+              }
             </div>
           </div>
         )}

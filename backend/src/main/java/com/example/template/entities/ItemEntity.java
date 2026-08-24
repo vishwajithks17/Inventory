@@ -31,7 +31,10 @@ public class ItemEntity {
     private double price;
 
     @Column(name = "quantity", nullable = false)
-    private int quantity;
+    private double quantity;
+
+    @Column(name = "base_unit")
+    private String baseUnit;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "image_upload_status")

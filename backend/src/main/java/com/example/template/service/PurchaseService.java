@@ -2,10 +2,13 @@ package com.example.template.service;
 
 import com.example.template.api.model.CheckoutRequest;
 import com.example.template.api.model.Item;
+import com.example.template.api.model.User;
 import com.example.template.entities.CartEntity;
+import com.example.template.entities.CartItemsEntity;
 import com.example.template.entities.PurchaseEntity;
 import com.example.template.entities.PurchaseItemsEntity;
 import com.example.template.entities.UserEntity;
+import com.example.template.enums.PurchaseStatus;
 import com.example.template.repository.PurchaseRepository;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,12 +16,16 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@Transactional
 @RequiredArgsConstructor
 public class PurchaseService {
 
@@ -29,7 +36,22 @@ public class PurchaseService {
 
     public void createPurchase(CheckoutRequest checkoutRequest, String orderId) {
         CartEntity cartEntity = cartService.getActiveCartEntityByUserId(checkoutRequest.getUserId());
-        UserEntity userEntity = userService.getUserById(checkoutRequest.getUserId());
+        UserEntity userEntity;
+        if (checkoutRequest.getIsAdminDriven()) {
+            userEntity = userService.getUserByPhoneNo(checkoutRequest.getPhoneNo());
+            // Create user entry if the customer is new
+            if(Objects.isNull(userEntity)) {
+                userEntity = UserEntity.builder()
+                    .phoneNo(checkoutRequest.getPhoneNo())
+                        .name(checkoutRequest.getPhoneNo())
+                            .email(checkoutRequest.getEmail())
+                                .role(User.RoleEnum.USER.getValue())
+                                    .build();
+                userEntity = userService.createUser(userEntity);
+            }
+        } else {
+            userEntity = userService.getUserById(checkoutRequest.getUserId());
+        }
         if (checkoutRequest.getEmail() != null) {
             userEntity.setEmail(checkoutRequest.getEmail());
         }
@@ -38,15 +60,16 @@ public class PurchaseService {
             .orderId(orderId)
             .totalAmount(checkoutRequest.getTotalAmount())
             .purchaseDate(new Date())
-            .status("IN_PROGRESS")
+            .status(PurchaseStatus.PENDING.toString())
             .shippingAddress(checkoutRequest.getShippingAddress())
             .trackingNumber(generateTrackingNumber())
             .deliveryLatitude(checkoutRequest.getDeliveryLatitude())
             .deliveryLongitude(checkoutRequest.getDeliveryLongitude())
             .deliveryLocationLabel(checkoutRequest.getDeliveryLocationLabel())
+            .isAdminDriven(checkoutRequest.getIsAdminDriven())
             .build();
         List<Long> itemIds = cartEntity.getItems().stream()
-            .map(cartItem -> cartItem.getItemId())
+            .map(CartItemsEntity::getItemId)
             .collect(Collectors.toList());
         Map<Long, Item> itemMap = inventoryService.getItemsByIds(itemIds).stream()
             .collect(Collectors.toMap(Item::getId, i -> i));
@@ -74,17 +97,17 @@ public class PurchaseService {
         purchaseRepository.save(purchaseEntity);
     }
 
-    public String confirmPurchase(String orderId, String paymentMethod) {
+    public String confirmPurchase(String orderId, String paymentMethod, String status) {
         PurchaseEntity purchaseEntity = purchaseRepository.findByOrderId(orderId);
-        purchaseEntity.setStatus("COMPLETED");
+        purchaseEntity.setStatus(status);
         purchaseEntity.setPaymentMethod(paymentMethod);
         purchaseRepository.save(purchaseEntity);
         return purchaseEntity.getTrackingNumber();
     }
 
-    public Map<Long, Integer> getItemsPurchasedByOrderId(String orderId) {
+    public Map<Long, Double> getItemsPurchasedByOrderId(String orderId) {
         PurchaseEntity purchaseEntity = purchaseRepository.findByOrderId(orderId);
-        Map<Long, Integer> itemIdToQuantityMap = new HashMap<>();
+        Map<Long, Double> itemIdToQuantityMap = new HashMap<>();
         purchaseEntity.getItems().forEach(item -> itemIdToQuantityMap.put(item.getItemId(), item.getQuantity()));
         return itemIdToQuantityMap;
     }
@@ -95,5 +118,16 @@ public class PurchaseService {
 
     private String generateTrackingNumber() {
         return UUID.randomUUID().toString().replace("-", "").toUpperCase().substring(0, 10);
+    }
+
+    public Boolean updateOrderStatus(String trackingNo, String status) {
+        Optional<PurchaseEntity> purchaseEntity = purchaseRepository.findByTrackingNumber(trackingNo);
+        purchaseEntity.ifPresentOrElse(purchase -> {
+            purchase.setStatus(PurchaseStatus.valueOf(status.toUpperCase()).toString());
+            purchaseRepository.save(purchase);
+            }, () -> {
+            throw new RuntimeException();
+        });
+        return true;
     }
 }

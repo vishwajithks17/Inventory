@@ -28,6 +28,8 @@ interface DataTableProps<T> {
   getRowKey: (row: T) => string;
   filterGroups?: FilterGroup[];
   onSearch?: (query: string) => void;
+  searchMode?: "instant" | "enter";
+  onFilterChange?: (filters: Record<string, string[]>) => void;
   externalPagination?: ExternalPagination;
   renderExpanded?: (row: T) => ReactNode;
 }
@@ -43,10 +45,13 @@ export function DataTable<T>({
   getRowKey,
   filterGroups,
   onSearch,
+  searchMode = "instant",
+  onFilterChange,
   externalPagination,
   renderExpanded,
 }: Readonly<DataTableProps<T>>) {
   const [searchQuery, setSearchQuery] = useState("");
+  const [inputQuery, setInputQuery] = useState("");
   const [activeFilters, setActiveFilters] = useState<Record<string, string[]>>({});
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [menuPos, setMenuPos] = useState<{ top: number; right: number; buttonTop: number } | null>(null);
@@ -83,6 +88,7 @@ export function DataTable<T>({
   const handleFilterChange = (filters: Record<string, string[]>) => {
     setActiveFilters(filters);
     setCurrentPage(1);
+    onFilterChange?.(filters);
   };
 
   const filteredData = data.filter((row) => {
@@ -95,7 +101,7 @@ export function DataTable<T>({
         return String(value ?? "").toLowerCase().includes(searchQuery.toLowerCase());
       });
 
-    const matchesFilters = Object.entries(activeFilters).every(([key, values]) => {
+    const matchesFilters = onFilterChange != null || Object.entries(activeFilters).every(([key, values]) => {
       if (values.length === 0) return true;
       const rowValue = (row as Record<string, unknown>)[key];
       const group = filterGroups?.find((g) => g.key === key);
@@ -161,8 +167,21 @@ export function DataTable<T>({
         </div>
         <div className={styles.controls}>
           <SearchBar
-            searchQuery={searchQuery}
-            onSearchChange={(q) => { setSearchQuery(q); setCurrentPage(1); onSearch?.(q); }}
+            searchQuery={searchMode === "enter" ? inputQuery : searchQuery}
+            onSearchChange={(q) => {
+              if (searchMode === "enter") {
+                setInputQuery(q);
+              } else {
+                setSearchQuery(q);
+                setCurrentPage(1);
+                onSearch?.(q);
+              }
+            }}
+            onCommit={searchMode === "enter" ? (q) => {
+              setSearchQuery(q);
+              setCurrentPage(1);
+              onSearch?.(q);
+            } : undefined}
             placeholder={searchPlaceholder}
           />
           <FilterButton filterGroups={filterGroups} onFilterChange={handleFilterChange} />
